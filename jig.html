@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OS Memory Allocation Puzzle</title>
+    <style>
+        :root {
+            --bg: #0a0e14;
+            --card: #151c27;
+            --blue: #00a8ff;
+            --correct: #2ecc71;
+            --wrong: #e74c3c;
+            --text: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-bottom: 50px;
+        }
+
+        .header {
+            width: 100%;
+            background: var(--blue);
+            padding: 15px 0;
+            text-align: center;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+            margin: 20px 0;
+            font-size: 16px;
+            color: #00a8ff;
+            font-weight: bold;
+        }
+
+        .nav {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            background: var(--blue);
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            transform: scale(1.05);
+            opacity: 0.9;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(12, 40px);
+            grid-template-rows: repeat(12, 40px);
+            gap: 4px;
+            background: #2c3e50;
+            padding: 12px;
+            border-radius: 8px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .cell {
+            width: 40px;
+            height: 40px;
+            background: white;
+            position: relative;
+            border-radius: 4px;
+        }
+
+        .cell.black {
+            background: transparent;
+        }
+
+        .cell input {
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            border: none;
+            text-transform: uppercase;
+            font-weight: bold;
+            font-size: 20px;
+            outline: none;
+            background: transparent;
+            color: #333;
+        }
+
+        .num {
+            position: absolute;
+            font-size: 10px;
+            top: 2px;
+            left: 3px;
+            color: #000;
+            font-weight: bold;
+            z-index: 5;
+        }
+
+        .is-correct {
+            background-color: var(--correct) !important;
+            color: white !important;
+            border-radius: 4px;
+        }
+
+        .is-wrong {
+            background-color: var(--wrong) !important;
+            color: white !important;
+            border-radius: 4px;
+        }
+
+        .clues-container {
+            width: 90%;
+            max-width: 900px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-top: 30px;
+        }
+
+        .clue-item {
+            background: var(--card);
+            margin: 10px 0;
+            padding: 15px;
+            border-left: 4px solid var(--blue);
+            border-radius: 4px;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .clue-item b {
+            color: var(--blue);
+            margin-right: 10px;
+        }
+
+        h3 {
+            border-bottom: 2px solid #1e2732;
+            padding-bottom: 5px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="header">
+        <h2>🧠 OS Memory Allocation Master</h2>
+    </div>
+
+    <div class="stats">
+        <span>⏱️ Timer: <span id="timerDisplay">00:00</span></span>
+        <span>✅ Progress: <span id="progress">0</span>/8 Words</span>
+    </div>
+
+    <div class="nav">
+        <button onclick="check()">Check Answers</button>
+        <button onclick="reveal()" style="background:#8e44ad;">Reveal All</button>
+        <button onclick="location.reload()" style="background:#7f8c8d;">Reset Game</button>
+    </div>
+
+    <div id="mainGrid" class="grid"></div>
+
+    <div class="clues-container">
+        <div>
+            <h3>Across</h3>
+            <div class="clue-item"><b>1.</b> Continuous block-by-block allocation.</div>
+            <div class="clue-item"><b>3.</b> Gap issue in contiguous allocation.</div>
+            <div class="clue-item"><b>5.</b> Logical to physical address conversion.</div>
+            <div class="clue-item"><b>7.</b> Non-contiguous fixed-size blocks.</div>
+        </div>
+        <div>
+            <h3>Down</h3>
+            <div class="clue-item"><b>2.</b> Non-contiguous links using these.</div>
+            <div class="clue-item"><b>4.</b> Memory management with variable sizes.</div>
+            <div class="clue-item"><b>6.</b> Centralized table for block locations.</div>
+            <div class="clue-item"><b>8.</b> Finding the most suitable empty slot.</div>
+        </div>
+    </div>
+
+    <script>
+        const data = [
+            ['C', 'O', 'N', 'T', 'I', 'G', 'U', 'O', 'U', 'S', '.', '.'],
+            ['.', '.', 'O', '.', '.', '.', '.', '.', '.', '.', '.', '.'],
+            ['.', '.', 'I', 'N', 'D', 'E', 'X', 'E', 'D', '.', '.', '.'],
+            ['.', '.', 'N', '.', '.', '.', '.', '.', '.', '.', '.', '.'],
+            ['F', 'R', 'A', 'G', 'M', 'E', 'N', 'T', '.', '.', '.', '.'],
+            ['.', '.', 'T', '.', '.', '.', '.', '.', '.', '.', '.', '.'],
+            ['.', 'S', 'E', 'G', 'M', 'E', 'N', 'T', 'S', '.', '.', '.'],
+            ['.', '.', 'R', '.', '.', '.', '.', '.', '.', '.', '.', '.'],
+            ['.', '.', 'S', 'P', 'A', 'G', 'I', 'N', 'G', '.', '.', '.'],
+            ['.', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.'],
+            ['.', 'B', 'E', 'S', 'T', 'F', 'I', 'T', '.', '.', '.', '.'],
+            ['M', 'A', 'P', 'P', 'I', 'N', 'G', '.', '.', '.', '.', '.']
+        ];
+
+        let seconds = 0;
+        let timerInterval;
+
+        // Function to Start Timer
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                seconds++;
+                let mins = Math.floor(seconds / 60);
+                let secs = seconds % 60;
+                document.getElementById('timerDisplay').innerText =
+                    (mins < 10 ? "0" + mins : mins) + ":" + (secs < 10 ? "0" + secs : secs);
+            }, 1000);
+        }
+
+        // Initialize Game
+        window.onload = () => {
+            const gridEl = document.getElementById('mainGrid');
+
+            for (let r = 0; r < 12; r++) {
+                for (let c = 0; c < 12; c++) {
+                    const div = document.createElement('div');
+                    div.className = 'cell';
+                    if (data[r][c] === '.') {
+                        div.className += ' black';
+                    } else {
+                        const input = document.createElement('input');
+                        input.maxLength = 1;
+                        input.setAttribute('data-ans', data[r][c]);
+
+                        // Adding Clue Numbers
+                        if (r == 0 && c == 0) div.innerHTML += '<span class="num">1</span>';
+                        if (r == 0 && c == 2) div.innerHTML += '<span class="num">2</span>';
+                        if (r == 4 && c == 0) div.innerHTML += '<span class="num">3</span>';
+                        if (r == 6 && c == 1) div.innerHTML += '<span class="num">4</span>';
+                        if (r == 11 && c == 0) div.innerHTML += '<span class="num">5</span>';
+                        if (r == 2 && c == 2) div.innerHTML += '<span class="num">6</span>';
+                        if (r == 8 && c == 3) div.innerHTML += '<span class="num">7</span>';
+                        if (r == 10 && c == 1) div.innerHTML += '<span class="num">8</span>';
+
+                        div.appendChild(input);
+                    }
+                    gridEl.appendChild(div);
+                }
+            }
+            // Timer Starts Automatically when page loads
+            startTimer();
+        };
+
+        function check() {
+            let correctCount = 0;
+            const inputs = document.querySelectorAll('input');
+            inputs.forEach(i => {
+                if (i.value.toUpperCase() === i.getAttribute('data-ans')) {
+                    i.className = 'is-correct';
+                    correctCount++;
+                } else if (i.value !== "") {
+                    i.className = 'is-wrong';
+                }
+            });
+            // Updating progress (approximate word count logic)
+            document.getElementById('progress').innerText = Math.round(correctCount / 6.5);
+
+            if (correctCount === 52) { // 52 is total letter count in this layout
+                clearInterval(timerInterval);
+                alert("🎉 Congratulations! You solved the puzzle in " + document.getElementById('timerDisplay').innerText);
+            }
+        }
+
+        function reveal() {
+            document.querySelectorAll('input').forEach(i => {
+                i.value = i.getAttribute('data-ans');
+                i.className = 'is-correct';
+            });
+            clearInterval(timerInterval);
+        }
+    </script>
+</body>
+
+</html>
